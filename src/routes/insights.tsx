@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
 import { ArrowLeft, Sparkles } from "lucide-react";
 import { useGuardian } from "@/hooks/use-guardian";
-import { useStore } from "@/hooks/use-store";
+import { useWalletView } from "@/lib/wallet-data";
 import { generateAIAlerts, type AlertLevel } from "@/lib/ai-alerts";
 import { BottomNav } from "@/components/BottomNav";
 
@@ -14,15 +14,15 @@ export const Route = createFileRoute("/insights")({
 function InsightsPage() {
   const navigate = useNavigate();
   const guardian = useGuardian();
-  const { account, transactions } = useStore();
+  const { account, transactions, student } = useWalletView(guardian, 100);
 
   useEffect(() => {
     if (!guardian) navigate({ to: "/guardian/auth" });
   }, [guardian, navigate]);
 
   const alerts = useMemo(
-    () => generateAIAlerts(account, transactions),
-    [account, transactions],
+    () => (student ? generateAIAlerts(account, transactions) : []),
+    [account, transactions, student],
   );
 
   if (!guardian) return null;
@@ -30,7 +30,10 @@ function InsightsPage() {
   return (
     <div className="relative min-h-screen pb-24">
       <div className="mx-auto w-full max-w-md sm:max-w-lg lg:max-w-2xl px-4 sm:px-5 pt-6">
-        <Link to="/parent" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <Link
+          to="/parent"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        >
           <ArrowLeft className="h-4 w-4" /> Back
         </Link>
 
@@ -44,7 +47,13 @@ function InsightsPage() {
 
         <div className="mt-5 space-y-3">
           {alerts.map((a) => (
-            <AlertCard key={a.id} level={a.level} title={a.title} emoji={a.emoji} message={a.message} />
+            <AlertCard
+              key={a.id}
+              level={a.level}
+              title={a.title}
+              emoji={a.emoji}
+              message={a.message}
+            />
           ))}
         </div>
       </div>

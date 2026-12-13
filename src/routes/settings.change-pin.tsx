@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Loader2, ShieldCheck } from "lucide-react";
 import { SettingsPageShell, SettingsCard } from "@/components/SettingsPage";
 import { useGuardian } from "@/hooks/use-guardian";
-import { changePin, getPin } from "@/lib/guardian-auth";
+import { setWalletPin } from "@/lib/guardian-auth";
 
 export const Route = createFileRoute("/settings/change-pin")({
   head: () => ({
@@ -16,7 +16,8 @@ export const Route = createFileRoute("/settings/change-pin")({
 function ChangePinPage() {
   const navigate = useNavigate();
   const guardian = useGuardian();
-  const hasPin = !!getPin();
+  const hasPin = !!guardian?.hasWalletPin;
+  const [totp, setTotp] = useState("");
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -28,10 +29,27 @@ function ChangePinPage() {
 
   if (!guardian) return null;
 
+  if (guardian.role !== "student") {
+    return (
+      <SettingsPageShell title="Wallet PIN" subtitle="Only students have a wallet PIN.">
+        <SettingsCard>
+          <p className="text-sm text-muted-foreground">
+            Students use a 4-digit PIN to approve vendor payments and cash withdrawals. Your account
+            is protected by your password instead.
+          </p>
+        </SettingsCard>
+      </SettingsPageShell>
+    );
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (next.length !== 4 || !/^\d{4}$/.test(next)) {
       toast.error("PIN must be 4 digits");
+      return;
+    }
+    if (!current) {
+      toast.error("Enter your account password");
       return;
     }
     if (next !== confirm) {
@@ -40,11 +58,16 @@ function ChangePinPage() {
     }
     setSaving(true);
     try {
-      await changePin({ currentPin: hasPin ? current : undefined, newPin: next });
+      await setWalletPin({
+        password: current,
+        totpCode: guardian?.twoFactorEnabled ? totp : undefined,
+        newPin: next,
+      });
       toast.success(hasPin ? "PIN changed" : "PIN set");
       setCurrent("");
       setNext("");
       setConfirm("");
+      setTotp("");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to update PIN");
     } finally {
@@ -55,25 +78,33 @@ function ChangePinPage() {
   return (
     <SettingsPageShell
       title={hasPin ? "Change PIN" : "Set PIN"}
-      subtitle="Your 4-digit PIN authorizes payments and withdrawals."
+      subtitle="Your 4-digit PIN approves vendor payments and cash withdrawals. Never share it, even with a vendor."
     >
       <form onSubmit={handleSubmit}>
         <SettingsCard>
-          {hasPin ? (
+          <label className="text-xs font-medium text-muted-foreground">Account password</label>
+          <input
+            type="password"
+            autoComplete="current-password"
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+            className="input-field mt-1"
+          />
+          {guardian.twoFactorEnabled ? (
             <>
-              <label className="text-xs font-medium text-muted-foreground">Current PIN</label>
+              <label className="mt-4 block text-xs font-medium text-muted-foreground">
+                Authenticator code
+              </label>
               <input
                 inputMode="numeric"
-                maxLength={4}
-                value={current}
-                onChange={(e) => setCurrent(e.target.value.replace(/\D/g, ""))}
-                className="input-field mt-1 text-center font-mono tracking-[0.6em]"
+                maxLength={6}
+                value={totp}
+                onChange={(e) => setTotp(e.target.value.replace(/\D/g, ""))}
+                className="input-field mt-1 text-center font-mono tracking-[0.4em]"
               />
             </>
           ) : null}
-          <label className={`${hasPin ? "mt-4" : ""} block text-xs font-medium text-muted-foreground`}>
-            New PIN
-          </label>
+          <label className="mt-4 block text-xs font-medium text-muted-foreground">New PIN</label>
           <input
             inputMode="numeric"
             maxLength={4}
@@ -81,7 +112,9 @@ function ChangePinPage() {
             onChange={(e) => setNext(e.target.value.replace(/\D/g, ""))}
             className="input-field mt-1 text-center font-mono tracking-[0.6em]"
           />
-          <label className="mt-4 block text-xs font-medium text-muted-foreground">Confirm PIN</label>
+          <label className="mt-4 block text-xs font-medium text-muted-foreground">
+            Confirm PIN
+          </label>
           <input
             inputMode="numeric"
             maxLength={4}

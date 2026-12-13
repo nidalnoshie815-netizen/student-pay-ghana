@@ -33,8 +33,8 @@ function ChangePasswordPage() {
       toast.error("Enter your current password to continue");
       return;
     }
-    if (next.length < 6) {
-      toast.error("New password must be at least 6 characters");
+    if (next.length < 12) {
+      toast.error("New password must be at least 12 characters");
       return;
     }
     if (next !== confirm) {
@@ -48,10 +48,8 @@ function ChangePasswordPage() {
     setSaving(true);
     try {
       await changePassword({ currentPassword: current, newPassword: next });
-      toast.success("Password changed");
-      setCurrent("");
-      setNext("");
-      setConfirm("");
+      toast.success("Password changed. Please sign in again on all your devices.");
+      navigate({ to: "/guardian/auth" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to change password");
     } finally {
@@ -62,7 +60,11 @@ function ChangePasswordPage() {
   return (
     <SettingsPageShell
       title="Change Password"
-      subtitle="Re-enter your current password to confirm it's you, then choose a new one (at least 6 characters)."
+      subtitle={
+        guardian.mustChangePassword
+          ? "You signed in with a one-time password. Choose your own password (at least 12 characters) to continue."
+          : "Re-enter your current password to confirm it's you, then choose a new one (at least 12 characters)."
+      }
     >
       <form onSubmit={handleSubmit}>
         <SettingsCard>
@@ -88,7 +90,7 @@ function ChangePasswordPage() {
             className="input-field mt-1"
             autoComplete="new-password"
             required
-            minLength={6}
+            minLength={12}
           />
           <label className="mt-4 block text-xs font-medium text-muted-foreground">
             Confirm new password
@@ -100,7 +102,7 @@ function ChangePasswordPage() {
             className="input-field mt-1"
             autoComplete="new-password"
             required
-            minLength={6}
+            minLength={12}
           />
         </SettingsCard>
 

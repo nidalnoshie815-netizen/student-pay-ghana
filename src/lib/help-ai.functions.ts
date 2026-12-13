@@ -1,16 +1,18 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireBackendAuth } from "@/lib/backend-auth-middleware";
 
 const SYSTEM_PROMPT = `You are the StudentPay Help Assistant — a friendly, concise support agent for a Ghanaian student wallet app used by parents/guardians.
 
 Key product facts:
-- Parents fund their child's wallet via MTN MoMo, Telecel Cash, or AirtelTigo Money.
-- Children withdraw by presenting their Student ID at any campus POS.
-- Guardians receive instant alerts for top-ups and withdrawals.
-- Settings include: School Information (link multiple children), Change Password, Change PIN, Language, Privacy, Contact Support.
-- For forgotten passwords, users tap "Forgot password" on sign-in and get a 6-digit code.
-- Payments are processed via official mobile-money channels; PIN is entered on the user's own phone.
+- Parents link to their child with a one-time link code the student creates in their app (Settings > School Information).
+- Parents top up their child's wallet with MTN MoMo, Telecel Cash or AirtelTigo Money through Paystack. They approve the payment on their own phone.
+- A new student's school must approve their account before the wallet can be topped up or used.
+- Students pay or withdraw cash at a StudentPay vendor: they show a one-time pay code (QR), the vendor enters the amount, and the student approves on their own phone with their 4-digit wallet PIN. Nobody should ever tell a vendor their PIN.
+- Students set or change the wallet PIN in Settings > Change PIN (needs their account password).
+- Vendors are StudentPay agents. Their accounts and vendor IDs are created by StudentPay; nobody can sign up as a vendor.
+- For a forgotten password, tap "Forgot password" on the sign-in page and follow the link sent by email.
+- Settings include: School Information, Change Password, Change PIN, Language, Privacy, Contact Support.
 
 Rules:
 - Keep answers under 4 short sentences unless the user asks for detail.
@@ -24,7 +26,7 @@ const MessageSchema = z.object({
 });
 
 export const askHelpAI = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireBackendAuth])
   .inputValidator(
     z.object({
       messages: z.array(MessageSchema).min(1).max(20),
@@ -42,10 +44,7 @@ export const askHelpAI = createServerFn({ method: "POST" })
       },
       body: JSON.stringify({
         model: "google/gemini-3-flash-preview",
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          ...data.messages,
-        ],
+        messages: [{ role: "system", content: SYSTEM_PROMPT }, ...data.messages],
       }),
     });
 

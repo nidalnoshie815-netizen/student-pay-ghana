@@ -3,10 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { toast } from "sonner";
-import { verifyPaystack } from "@/lib/paystack.functions";
-import { addDeposit, formatGHS, type PaymentMethod } from "@/lib/mock-store";
-import { useGuardian } from "@/hooks/use-guardian";
-import { useStore } from "@/hooks/use-store";
+import { useQueryClient } from "@tanstack/react-query";
+import { formatGHS } from "@/lib/mock-store";
+import { api, type TopUp } from "@/lib/api";
 
 const search = z.object({
   reference: z.string().optional(),
@@ -25,8 +24,7 @@ function PaymentCallback() {
   const { reference, trxref } = Route.useSearch();
   const ref = reference || trxref;
   const navigate = useNavigate();
-  const guardian = useGuardian();
-  const { account } = useStore();
+  const queryClient = useQueryClient();
   const [state, setState] = useState<State>("verifying");
   const [message, setMessage] = useState("Verifying your payment…");
   const [amount, setAmount] = useState<number | null>(null);
@@ -35,47 +33,45 @@ function PaymentCallback() {
   useEffect(() => {
     if (once.current) return;
     once.current = true;
-    if (!ref) {
+    if (!ref || !/^SP-[A-Z0-9]{16}$/.test(ref)) {
       setState("failed");
       setMessage("Missing payment reference.");
       return;
     }
     (async () => {
       try {
-        const result = (await verifyPaystack({ data: { reference: ref } })) as {
-          status: string;
-          amount: number;
-          metadata: Record<string, string | number | boolean | null>;
-        };
-        if (result.status === "success") {
-          const method = (result.metadata?.method as PaymentMethod) || "MTN MoMo";
-          const studentId =
-            (result.metadata?.studentId as string) || account.studentId;
-          try {
-            addDeposit({
-              amount: result.amount,
-              method,
-              studentId,
-              parentName: guardian?.fullName ?? "Guardian",
-            });
-          } catch (e) {
-            // Non-fatal: payment succeeded even if local ledger update failed.
-            console.error(e);
+        // The backend confirms the payment with Paystack and credits the wallet.
+        // Poll for a short while in case the mobile money approval is still in progress.
+        for (let attempt = 0; attempt < 20; attempt++) {
+          const topup = await api<TopUp>(`/topups/${ref}`);
+          if (topup.status === "SUCCESS") {
+            const ghs = topup.amount / 100;
+            setAmount(ghs);
+            setState("success");
+            setMessage(`${formatGHS(ghs)} added to wallet.`);
+            toast.success("Payment successful");
+            void queryClient.invalidateQueries({ queryKey: ["wallet"] });
+            void queryClient.invalidateQueries({ queryKey: ["wallet-history"] });
+            return;
           }
-          setAmount(result.amount);
-          setState("success");
-          setMessage(`${formatGHS(result.amount)} added to wallet.`);
-          toast.success("Payment successful");
-        } else {
-          setState("failed");
-          setMessage(`Payment ${result.status}.`);
+          if (topup.status !== "PENDING") {
+            setState("failed");
+            setMessage(`Payment ${topup.status.toLowerCase()}.`);
+            return;
+          }
+          setMessage("Waiting for your mobile money approval…");
+          await new Promise((r) => setTimeout(r, 3000));
         }
+        setState("failed");
+        setMessage(
+          "We have not received the payment yet. If money left your account, it will show in the wallet once Paystack confirms it.",
+        );
       } catch (err) {
         setState("failed");
         setMessage(err instanceof Error ? err.message : "Verification failed");
       }
     })();
-  }, [ref, account.studentId, guardian?.fullName]);
+  }, [ref, queryClient]);
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-5 text-center">
@@ -83,9 +79,7 @@ function PaymentCallback() {
         <>
           <Loader2 className="h-10 w-10 animate-spin text-primary" />
           <h1 className="mt-4 font-display text-xl font-semibold">{message}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Please don't close this page.
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">Please don't close this page.</p>
         </>
       )}
       {state === "success" && (

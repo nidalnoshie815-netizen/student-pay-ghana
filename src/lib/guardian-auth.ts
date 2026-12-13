@@ -1,17 +1,30 @@
-// Real Supabase-backed auth. The Guardian shape and exported function names
-// are preserved so existing routes continue to work unchanged.
-// A Guardian snapshot is cached in localStorage so `getSession()` stays sync
-// for existing callers; the source of truth is Supabase Auth + `profiles` + `user_roles`.
+// Login, sign-up and profile, backed by the Studentpay backend API.
+// The exported names and the Guardian shape are kept so existing pages keep working.
+//
+// What is cached in localStorage is only a display snapshot (name, role) so pages can
+// render instantly. It is never trusted: every request is checked by the API, and the
+// snapshot is cleared as soon as the API says the session is gone.
 
-import { supabase } from "@/integrations/supabase/client";
+import {
+  api,
+  ApiError,
+  refreshSession,
+  setAccessToken,
+  stepUp,
+  type ApiRole,
+  type Child,
+  type Me,
+} from "@/lib/api";
 
 export type Role = "parent" | "student" | "vendor" | "admin";
 
 export interface StudentLink {
+  /** For parents: the linked student's account id (from the API). */
   studentId: string;
   school: string;
   name?: string;
   grade?: string;
+  linkId?: string;
 }
 
 export interface Guardian {
@@ -19,12 +32,22 @@ export interface Guardian {
   fullName: string;
   email: string;
   phone: string;
+  /** Students: their own account id. */
   studentId: string;
   students: StudentLink[];
   createdAt: number;
   role?: Role;
+  apiRole?: ApiRole;
+  vendorId?: string;
   businessName?: string;
   suspended?: boolean;
+  schoolId?: string | null;
+  schoolApproved?: boolean;
+  hasWalletPin?: boolean;
+  mustChangePassword?: boolean;
+  twoFactorEnabled?: boolean;
+  emailVerified?: boolean;
+  cashOutEnabled?: boolean;
   avatarDataUrl?: string;
   address?: string;
   occupation?: string;
@@ -34,9 +57,32 @@ export interface Guardian {
   dateOfBirth?: string;
 }
 
-const SESSION_KEY = "studentpay_guardian_session_v2";
-const PIN_KEY = "studentpay_guardian_pin_v1";
-const PENDING_STUDENTS_KEY = "studentpay_pending_students_v1";
+const SESSION_KEY = "studentpay_session_v3";
+// Old keys from the demo version. Removed on load so fake balances/sessions disappear.
+const LEGACY_KEYS = [
+  "studentpay_guardian_session_v2",
+  "studentpay_guardian_session_v1",
+  "studentpay_guardians_v1",
+  "studentpay_guardian_pin_v1",
+  "studentpay_pending_students_v1",
+  "studentpay_state_v1",
+  "studentpay_vendor_ledger_v1",
+  "studentpay_wallet_qr_v1",
+];
+
+export function roleFromApi(r: ApiRole): Role {
+  switch (r) {
+    case "STUDENT":
+      return "student";
+    case "VENDOR":
+      return "vendor";
+    case "SCHOOL_ADMIN":
+    case "SUPER_ADMIN":
+      return "admin";
+    default:
+      return "parent";
+  }
+}
 
 function emitAuth() {
   if (typeof window !== "undefined") window.dispatchEvent(new Event("studentpay:auth"));
@@ -59,79 +105,52 @@ export function getSession(): Guardian | null {
   }
 }
 
-interface ProfileRow {
-  id: string;
-  full_name: string | null;
-  phone: string | null;
-  avatar_url: string | null;
-  business_name: string | null;
-  student_id: string | null;
-  school: string | null;
-  suspended: boolean;
-  students: StudentLink[] | null;
-  address: string | null;
-  occupation: string | null;
-  emergency_name: string | null;
-  emergency_phone: string | null;
-  preferred_language: string | null;
-  date_of_birth: string | null;
-  created_at: string;
-}
-
-function rowToGuardian(row: ProfileRow, email: string, role: Role): Guardian {
-  const students = Array.isArray(row.students) ? row.students : [];
+function toGuardian(me: Me, children: Child[] = []): Guardian {
   return {
-    id: row.id,
-    fullName: row.full_name || email.split("@")[0],
-    email,
-    phone: row.phone || "",
-    studentId: row.student_id || students[0]?.studentId || "",
-    students,
-    createdAt: new Date(row.created_at).getTime(),
-    role,
-    businessName: row.business_name || undefined,
-    suspended: row.suspended,
-    avatarDataUrl: row.avatar_url || undefined,
-    address: row.address || undefined,
-    occupation: row.occupation || undefined,
-    emergencyName: row.emergency_name || undefined,
-    emergencyPhone: row.emergency_phone || undefined,
-    preferredLanguage: row.preferred_language || undefined,
-    dateOfBirth: row.date_of_birth || undefined,
+    ...readExtras(me.id),
+    id: me.id,
+    fullName: me.fullName,
+    email: me.email ?? "",
+    phone: me.phone ?? "",
+    studentId: me.role === "STUDENT" ? me.id : (children[0]?.id ?? ""),
+    students: children.map((c) => ({
+      studentId: c.id,
+      name: c.fullName,
+      school: c.schoolName ?? "",
+      linkId: c.linkId,
+    })),
+    createdAt: new Date(me.createdAt).getTime(),
+    role: roleFromApi(me.role),
+    apiRole: me.role,
+    vendorId: me.vendorId ?? undefined,
+    businessName: me.vendor?.businessName,
+    cashOutEnabled: me.vendor?.cashOutEnabled,
+    schoolId: me.schoolId,
+    schoolApproved: me.schoolApproved,
+    hasWalletPin: me.hasWalletPin,
+    mustChangePassword: me.mustChangePassword,
+    twoFactorEnabled: me.twoFactorEnabled,
+    emailVerified: me.emailVerified,
   };
 }
 
-async function hydrateGuardian(userId: string, email: string): Promise<Guardian | null> {
-  const [{ data: profile, error: pErr }, { data: roles }] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
-    supabase.from("user_roles").select("role").eq("user_id", userId),
-  ]);
-  if (pErr) throw pErr;
-  if (!profile) return null;
-  const roleList = (roles || []).map((r: { role: Role }) => r.role);
-  const role: Role = roleList.includes("admin")
-    ? "admin"
-    : roleList.includes("vendor")
-    ? "vendor"
-    : roleList.includes("student")
-    ? "student"
-    : "parent";
-  return rowToGuardian(profile as ProfileRow, email, role);
-}
-
-async function refreshCache(): Promise<Guardian | null> {
-  const { data } = await supabase.auth.getUser();
-  const u = data.user;
-  if (!u?.email) {
-    setSessionCache(null);
-    return null;
-  }
+/** Loads the current user from the API and refreshes the cached snapshot. */
+export async function refreshCache(): Promise<Guardian | null> {
   try {
-    const g = await hydrateGuardian(u.id, u.email);
+    const me = await api<Me>("/users/me");
+    const children =
+      me.role === "PARENT" && me.emailVerified
+        ? await api<Child[]>("/guardians/children").catch(() => [])
+        : [];
+    const g = toGuardian(me, children);
     setSessionCache(g);
     return g;
-  } catch {
-    return null;
+  } catch (e) {
+    if (e instanceof ApiError && (e.status === 401 || e.status === 0)) {
+      if (e.status === 401) setSessionCache(null);
+      return e.status === 0 ? getSession() : null;
+    }
+    throw e;
   }
 }
 
@@ -139,277 +158,168 @@ let _authInit = false;
 export function initAuth() {
   if (_authInit || typeof window === "undefined") return;
   _authInit = true;
-  // Initial hydration from any existing session.
-  void refreshCache();
-  supabase.auth.onAuthStateChange((event) => {
-    if (event === "SIGNED_OUT") {
-      setSessionCache(null);
-      return;
-    }
-    if (event === "SIGNED_IN" || event === "USER_UPDATED" || event === "TOKEN_REFRESHED") {
-      void refreshCache();
-    }
-  });
+  for (const k of LEGACY_KEYS) localStorage.removeItem(k);
+  window.addEventListener("studentpay:logged-out", () => setSessionCache(null));
+  // On page load the access token is gone (it lives in memory); the refresh cookie brings it back.
+  void (async () => {
+    if (await refreshSession()) await refreshCache().catch(() => null);
+    else setSessionCache(null);
+  })();
 }
 
 // ---------- Sign up / Sign in ----------
 
+/**
+ * Students and parents can sign up. Vendors cannot: a Studentpay admin creates vendor
+ * accounts and gives the vendor their vendor ID. Admin accounts are never self-created.
+ */
 export async function signUp(input: {
   fullName: string;
   email: string;
-  phone: string;
-  studentId?: string;
-  students?: StudentLink[];
+  phone?: string;
   password: string;
-  role?: Role;
-  businessName?: string;
-}): Promise<Guardian> {
-  if (input.password.length < 6) throw new Error("Password must be at least 6 characters");
-  const role: Role = input.role || "parent";
-  if (role === "admin") throw new Error("Admin accounts can't be self-created");
-
-  const normalized: StudentLink[] = (input.students && input.students.length
-    ? input.students
-    : input.studentId
-    ? [{ studentId: input.studentId, school: "" }]
-    : []
-  )
-    .map((s) => ({ studentId: s.studentId.trim().toUpperCase(), school: (s.school || "").trim() }))
-    .filter((s) => s.studentId.length > 0);
-
-  if ((role === "parent" || role === "student") && normalized.length === 0) {
-    throw new Error(role === "parent" ? "Please add at least one student" : "Please enter your Student ID");
-  }
-  if (role === "vendor" && !input.businessName?.trim()) {
-    throw new Error("Business name is required");
-  }
-
-  const email = input.email.trim().toLowerCase();
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password: input.password,
-    options: {
-      emailRedirectTo: `${window.location.origin}/guardian/auth`,
-      data: {
-        full_name: input.fullName.trim(),
-        phone: input.phone.trim(),
-        role,
-        business_name: input.businessName?.trim(),
-        student_id: normalized[0]?.studentId,
-        school: normalized[0]?.school,
-      },
+  role: "parent" | "student";
+  schoolCode?: string;
+}): Promise<{ message: string }> {
+  const phone = input.phone?.replace(/[\s-]/g, "");
+  return api<{ message: string }>("/auth/register", {
+    method: "POST",
+    anonymous: true,
+    body: {
+      email: input.email.trim().toLowerCase(),
+      password: input.password,
+      fullName: input.fullName.trim(),
+      role: input.role === "student" ? "STUDENT" : "PARENT",
+      ...(input.role === "student" ? { schoolCode: input.schoolCode?.trim().toUpperCase() } : {}),
+      ...(phone ? { phone } : {}),
     },
   });
-  if (error) throw error;
-  const userId = data.user?.id;
-  if (!userId) throw new Error("Sign up failed — check your email to confirm your account");
-
-  // Persist the full students list on the profile (trigger only stored the first).
-  if (normalized.length) {
-    await supabase.from("profiles").update({ students: normalized as unknown as never }).eq("id", userId);
-  }
-
-  // If email confirmation is required and no session yet, return a stub.
-  if (!data.session) {
-    return {
-      id: userId,
-      fullName: input.fullName.trim(),
-      email,
-      phone: input.phone.trim(),
-      studentId: normalized[0]?.studentId || "",
-      students: normalized,
-      createdAt: Date.now(),
-      role,
-      businessName: input.businessName?.trim(),
-    };
-  }
-
-  const g = await refreshCache();
-  return g!;
 }
 
-export async function signIn(email: string, password: string): Promise<Guardian> {
-  const { error } = await supabase.auth.signInWithPassword({
-    email: email.trim().toLowerCase(),
-    password,
+/**
+ * Log in with email (students, parents, admins) or vendor ID (vendors).
+ * Throws ApiError with code TOTP_REQUIRED when a 2FA code is needed.
+ */
+export async function signIn(
+  identifier: { email?: string; vendorId?: string },
+  password: string,
+  totpCode?: string,
+): Promise<Guardian> {
+  const res = await api<{ accessToken: string }>("/auth/login", {
+    method: "POST",
+    anonymous: true,
+    body: {
+      ...(identifier.vendorId
+        ? { vendorId: identifier.vendorId.trim().toUpperCase() }
+        : { email: (identifier.email ?? "").trim().toLowerCase() }),
+      password,
+      ...(totpCode ? { totpCode } : {}),
+    },
   });
-  if (error) throw new Error(error.message === "Invalid login credentials" ? "Incorrect email or password" : error.message);
+  setAccessToken(res.accessToken);
   const g = await refreshCache();
-  if (!g) throw new Error("Could not load account profile");
-  if (g.suspended) {
-    await supabase.auth.signOut();
-    setSessionCache(null);
-    throw new Error("This account has been suspended. Contact support.");
-  }
+  if (!g) throw new Error("Could not load your account");
   return g;
 }
 
 export async function signOut(): Promise<void> {
-  await supabase.auth.signOut();
+  try {
+    await api("/auth/logout", { method: "POST", body: {} });
+  } catch {
+    // Logging out locally is still right even if the server can't be reached.
+  }
+  setAccessToken(null);
   setSessionCache(null);
 }
 
-// ensureAdminSeed retained for API compatibility; admin creation happens
-// server-side via a migration (a client cannot mint an admin role safely).
+/** Kept for compatibility. Admin accounts are created by Studentpay on the server. */
 export async function ensureAdminSeed(): Promise<void> {
   return;
 }
 
-// ---------- Google OAuth ----------
-
-export function savePendingStudents(students: StudentLink[]) {
-  localStorage.setItem(PENDING_STUDENTS_KEY, JSON.stringify(students));
+/** Google sign-in is not supported by the Studentpay API. */
+export async function signInWithGoogle(): Promise<Guardian> {
+  throw new Error("Google sign-in is not available. Use your email and password.");
 }
-export function loadPendingStudents(): StudentLink[] {
-  try {
-    return JSON.parse(localStorage.getItem(PENDING_STUDENTS_KEY) || "[]");
-  } catch {
-    return [];
-  }
-}
-export function clearPendingStudents() {
-  localStorage.removeItem(PENDING_STUDENTS_KEY);
-}
-
-export async function signInWithGoogle(input?: { students?: StudentLink[] }): Promise<Guardian> {
-  const { lovable } = await import("@/integrations/lovable");
-  if (input?.students?.length) savePendingStudents(input.students);
-  const result = await lovable.auth.signInWithOAuth("google", {
-    redirect_uri: window.location.origin + "/guardian/auth",
-  });
-  if (result.error) {
-    clearPendingStudents();
-    throw result.error instanceof Error ? result.error : new Error(String(result.error));
-  }
-  throw new Error("Redirecting to Google…");
-}
-
-// After returning from Google OAuth, hydrate profile & attach any pending students.
 export async function completeGoogleSignIn(): Promise<Guardian | null> {
-  const { data } = await supabase.auth.getUser();
-  const u = data.user;
-  if (!u?.email) return null;
+  return null;
+}
 
-  const pending = loadPendingStudents()
-    .map((s) => ({ studentId: s.studentId.trim().toUpperCase(), school: (s.school || "").trim() }))
-    .filter((s) => s.studentId.length > 0);
+export async function verifyEmail(token: string) {
+  return api<{ message: string }>("/auth/verify-email", {
+    method: "POST",
+    anonymous: true,
+    body: { token },
+  });
+}
 
-  if (pending.length) {
-    await supabase
-      .from("profiles")
-      .update({
-        students: pending as unknown as never,
-        student_id: pending[0].studentId,
-        school: pending[0].school,
-      })
-      .eq("id", u.id);
-    clearPendingStudents();
-  }
-
-  const g = await refreshCache();
-  return g;
+export async function resendVerification(email: string) {
+  return api<{ message: string }>("/auth/resend-verification", {
+    method: "POST",
+    anonymous: true,
+    body: { email: email.trim().toLowerCase() },
+  });
 }
 
 // ---------- Profile ----------
 
-export async function updateProfile(input: {
-  fullName: string;
-  phone: string;
-  studentId: string;
-}): Promise<Guardian> {
-  const session = getSession();
-  if (!session) throw new Error("Not signed in");
-  const fullName = input.fullName.trim();
-  const phone = input.phone.trim();
-  const studentId = input.studentId.trim().toUpperCase();
-  if (!fullName) throw new Error("Full name is required");
-
-  const existing = session.students || [];
-  const nextStudents: StudentLink[] = existing.length
-    ? [{ studentId, school: existing[0]?.school || "" }, ...existing.slice(1)]
-    : studentId
-    ? [{ studentId, school: "" }]
-    : [];
-
-  const { error } = await supabase
-    .from("profiles")
-    .update({ full_name: fullName, phone, student_id: studentId || null, students: nextStudents as unknown as never })
-    .eq("id", session.id);
-  if (error) throw error;
+export async function updateProfile(input: { fullName: string; phone: string }): Promise<Guardian> {
+  const phone = input.phone.replace(/[\s-]/g, "");
+  await api("/users/me", {
+    method: "PATCH",
+    body: { fullName: input.fullName.trim(), phone: phone || null },
+  });
   const g = await refreshCache();
   return g!;
 }
 
-export type ProfileExtras = Partial<
-  Pick<
-    Guardian,
-    | "avatarDataUrl"
-    | "address"
-    | "occupation"
-    | "emergencyName"
-    | "emergencyPhone"
-    | "preferredLanguage"
-    | "dateOfBirth"
-  >
-> & { students?: StudentLink[] };
+/** Optional profile details the backend does not store; kept on this device only. */
+export type ProfileExtras = Pick<
+  Guardian,
+  | "avatarDataUrl"
+  | "address"
+  | "occupation"
+  | "dateOfBirth"
+  | "emergencyName"
+  | "emergencyPhone"
+  | "preferredLanguage"
+>;
+const extrasKey = (id: string) => `studentpay_profile_extras_v1:${id}`;
+
+function readExtras(id: string): ProfileExtras {
+  if (typeof window === "undefined") return {};
+  try {
+    return JSON.parse(localStorage.getItem(extrasKey(id)) ?? "{}") as ProfileExtras;
+  } catch {
+    return {};
+  }
+}
 
 export async function updateProfileFull(
   input: { fullName: string; phone: string } & ProfileExtras,
 ): Promise<Guardian> {
-  const session = getSession();
-  if (!session) throw new Error("Not signed in");
-  const fullName = input.fullName.trim();
-  const phone = input.phone.trim();
-  if (!fullName) throw new Error("Full name is required");
-
-  let nextStudents = session.students || [];
-  if (input.students) {
-    nextStudents = input.students
-      .map((s) => ({
-        studentId: s.studentId.trim().toUpperCase(),
-        school: (s.school || "").trim(),
-        name: s.name?.trim() || undefined,
-        grade: s.grade?.trim() || undefined,
-      }))
-      .filter((s) => s.studentId.length > 0);
-    if (nextStudents.length === 0) throw new Error("Add at least one child");
+  const { fullName, phone, ...extras } = input;
+  const current = getSession();
+  if (current && typeof window !== "undefined") {
+    localStorage.setItem(extrasKey(current.id), JSON.stringify(extras));
   }
-
-  const { error } = await supabase
-    .from("profiles")
-    .update({
-      full_name: fullName,
-      phone,
-      students: nextStudents as unknown as never,
-      student_id: nextStudents[0]?.studentId || session.studentId || null,
-      avatar_url: input.avatarDataUrl ?? session.avatarDataUrl ?? null,
-      address: input.address ?? session.address ?? null,
-      occupation: input.occupation ?? session.occupation ?? null,
-      emergency_name: input.emergencyName ?? session.emergencyName ?? null,
-      emergency_phone: input.emergencyPhone ?? session.emergencyPhone ?? null,
-      preferred_language: input.preferredLanguage ?? session.preferredLanguage ?? null,
-      date_of_birth: input.dateOfBirth ?? session.dateOfBirth ?? null,
-    })
-    .eq("id", session.id);
-  if (error) throw error;
-  const g = await refreshCache();
-  return g!;
+  return updateProfile({ fullName, phone });
 }
 
-export async function updateStudents(students: StudentLink[]): Promise<Guardian> {
-  const session = getSession();
-  if (!session) throw new Error("Not signed in");
-  const normalized: StudentLink[] = students
-    .map((s) => ({ studentId: s.studentId.trim().toUpperCase(), school: s.school.trim() }))
-    .filter((s) => s.studentId.length > 0);
-  if (normalized.length === 0) throw new Error("Add at least one student");
-  const { error } = await supabase
-    .from("profiles")
-    .update({ students: normalized as unknown as never, student_id: normalized[0].studentId, school: normalized[0].school })
-    .eq("id", session.id);
-  if (error) throw error;
-  const g = await refreshCache();
-  return g!;
+/** Parents link a child with the one-time code the student creates in their app. */
+export async function linkChild(code: string) {
+  await api("/guardians/links", { method: "POST", body: { code: code.trim().toUpperCase() } });
+  return refreshCache();
+}
+
+export async function unlinkChild(linkId: string) {
+  await api(`/guardians/links/${linkId}`, { method: "DELETE" });
+  return refreshCache();
+}
+
+/** Students create a code (valid 15 minutes) to give to a parent. */
+export async function createLinkCode() {
+  return api<{ code: string; expiresAt: string }>("/guardians/link-codes", { method: "POST" });
 }
 
 // ---------- Password ----------
@@ -418,76 +328,76 @@ export async function changePassword(input: {
   currentPassword: string;
   newPassword: string;
 }): Promise<void> {
-  const session = getSession();
-  if (!session) throw new Error("Not signed in");
-  if (input.newPassword.length < 6) throw new Error("Password must be at least 6 characters");
-  // Re-verify current password by attempting sign-in.
-  const { error: verifyErr } = await supabase.auth.signInWithPassword({
-    email: session.email,
-    password: input.currentPassword,
-  });
-  if (verifyErr) throw new Error("Current password is incorrect");
-  const { error } = await supabase.auth.updateUser({ password: input.newPassword });
-  if (error) throw error;
+  await api("/auth/change-password", { method: "POST", body: input });
+  // The API logs out every device after a password change.
+  setAccessToken(null);
+  setSessionCache(null);
 }
 
-// Password reset via Supabase email link. The old OTP flow is replaced.
 export async function requestPasswordReset(email: string): Promise<{ email: string }> {
   const normalized = email.trim().toLowerCase();
-  const { error } = await supabase.auth.resetPasswordForEmail(normalized, {
-    redirectTo: `${window.location.origin}/reset-password`,
+  await api("/auth/forgot-password", {
+    method: "POST",
+    anonymous: true,
+    body: { email: normalized },
   });
-  if (error) throw error;
   return { email: normalized };
 }
 
-export async function resetPassword(input: { newPassword: string }): Promise<void> {
-  if (input.newPassword.length < 6) throw new Error("Password must be at least 6 characters");
-  const { error } = await supabase.auth.updateUser({ password: input.newPassword });
-  if (error) throw error;
+/** Uses the token from the emailed reset link. */
+export async function resetPassword(input: { token: string; newPassword: string }): Promise<void> {
+  await api("/auth/reset-password", {
+    method: "POST",
+    anonymous: true,
+    body: { token: input.token, newPassword: input.newPassword },
+  });
 }
 
-// Deprecated: only kept so old imports compile. Recovery uses the email link.
-export function verifyResetCode(_email: string, _code: string): boolean {
-  return true;
-}
+// ---------- Wallet PIN (students) ----------
 
-// ---------- PIN (still client-side; separate from account password) ----------
-
-export function getPin(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem(PIN_KEY);
-}
-
-export async function changePin(input: { currentPin?: string; newPin: string }): Promise<void> {
-  const existing = getPin();
-  if (existing && input.currentPin !== existing) throw new Error("Current PIN is incorrect");
-  if (!/^\d{4}$/.test(input.newPin)) throw new Error("PIN must be 4 digits");
-  localStorage.setItem(PIN_KEY, input.newPin);
+/** Sets the 4-digit PIN used to approve vendor payments. Needs the account password. */
+export async function setWalletPin(input: {
+  password?: string;
+  totpCode?: string;
+  newPin: string;
+}) {
+  const token = await stepUp({ password: input.password, totpCode: input.totpCode });
+  await api("/users/me/wallet-pin", {
+    method: "PUT",
+    stepUpToken: token,
+    body: { pin: input.newPin },
+  });
+  await refreshCache();
 }
 
 // ---------- Admin ----------
 
-export async function listAllUsers(): Promise<Guardian[]> {
-  const [{ data: profiles, error }, { data: roles }] = await Promise.all([
-    supabase.from("profiles").select("*").order("created_at", { ascending: false }),
-    supabase.from("user_roles").select("user_id, role"),
-  ]);
-  if (error) throw error;
-  const roleMap = new Map<string, Role>();
-  for (const r of (roles || []) as { user_id: string; role: Role }[]) {
-    const cur = roleMap.get(r.user_id);
-    // Elevate to the "highest" role for display purposes.
-    const order: Role[] = ["parent", "student", "vendor", "admin"];
-    if (!cur || order.indexOf(r.role) > order.indexOf(cur)) roleMap.set(r.user_id, r.role);
+export interface AdminUser {
+  id: string;
+  email: string | null;
+  vendorId: string | null;
+  fullName: string;
+  role: ApiRole;
+  status: "ACTIVE" | "DISABLED" | "DELETED";
+  schoolId: string | null;
+  schoolApproved: boolean;
+  createdAt: string;
+}
+
+export async function listAllUsers(): Promise<AdminUser[]> {
+  const out: AdminUser[] = [];
+  let cursor: string | null = null;
+  for (let i = 0; i < 20; i++) {
+    const page: { items: AdminUser[]; nextCursor: string | null } = await api(
+      `/admin/users?limit=100${cursor ? `&cursor=${cursor}` : ""}`,
+    );
+    out.push(...page.items);
+    cursor = page.nextCursor;
+    if (!cursor) break;
   }
-  return (profiles || []).map((p) => {
-    const g = rowToGuardian(p as ProfileRow, "", roleMap.get(p.id) || "parent");
-    return { ...g, email: "" };
-  });
+  return out;
 }
 
 export async function setUserSuspended(id: string, suspended: boolean): Promise<void> {
-  const { error } = await supabase.from("profiles").update({ suspended }).eq("id", id);
-  if (error) throw error;
+  await api(`/admin/users/${id}/${suspended ? "disable" : "enable"}`, { method: "POST" });
 }

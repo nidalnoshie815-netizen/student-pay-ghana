@@ -24,7 +24,10 @@ export const Route = createFileRoute("/guardian/profile")({
   head: () => ({
     meta: [
       { title: "Profile — StudentPay" },
-      { name: "description", content: "Manage your guardian profile, children and contact details." },
+      {
+        name: "description",
+        content: "Manage your guardian profile, children and contact details.",
+      },
     ],
   }),
   component: GuardianProfile,
@@ -44,12 +47,14 @@ type FormState = {
 };
 
 function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? "")
-    .join("") || "U";
+  return (
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() ?? "")
+      .join("") || "U"
+  );
 }
 
 function GuardianProfile() {
@@ -119,22 +124,6 @@ function GuardianProfile() {
     setForm((f) => ({ ...f, [key]: value }));
   }
 
-  function updateStudent(i: number, patch: Partial<StudentLink>) {
-    setForm((f) => ({
-      ...f,
-      students: f.students.map((s, idx) => (idx === i ? { ...s, ...patch } : s)),
-    }));
-  }
-  function addStudent() {
-    setForm((f) => ({
-      ...f,
-      students: [...f.students, { studentId: "", school: "", name: "", grade: "" }],
-    }));
-  }
-  function removeStudent(i: number) {
-    setForm((f) => ({ ...f, students: f.students.filter((_, idx) => idx !== i) }));
-  }
-
   function onAvatarPick(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -170,8 +159,7 @@ function GuardianProfile() {
     e.preventDefault();
     setSaving(true);
     try {
-      await new Promise((r) => setTimeout(r, 400));
-      updateProfileFull({
+      await updateProfileFull({
         fullName: form.fullName,
         phone: form.phone,
         address: form.address,
@@ -181,7 +169,6 @@ function GuardianProfile() {
         emergencyPhone: form.emergencyPhone,
         preferredLanguage: form.preferredLanguage,
         avatarDataUrl: form.avatarDataUrl,
-        students: form.students,
       });
       toast.success("Profile updated");
       setEditing(false);
@@ -221,9 +208,12 @@ function GuardianProfile() {
             <div className="-mt-12 flex flex-wrap items-end justify-between gap-3">
               <div className="relative">
                 <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl border-4 border-card bg-muted text-2xl font-bold text-foreground shadow-card sm:h-24 sm:w-24">
-
                   {form.avatarDataUrl ? (
-                    <img src={form.avatarDataUrl} alt="Avatar" className="h-full w-full object-cover" />
+                    <img
+                      src={form.avatarDataUrl}
+                      alt="Avatar"
+                      className="h-full w-full object-cover"
+                    />
                   ) : (
                     <span>{initials(form.fullName || guardian.email)}</span>
                   )}
@@ -317,7 +307,11 @@ function GuardianProfile() {
                 />
               </Field>
               <Field label="Email">
-                <input value={guardian.email} disabled className="input-field mt-1 cursor-not-allowed opacity-60" />
+                <input
+                  value={guardian.email}
+                  disabled
+                  className="input-field mt-1 cursor-not-allowed opacity-60"
+                />
               </Field>
               <Field label="Phone number">
                 <input
@@ -404,30 +398,32 @@ function GuardianProfile() {
           </section>
 
           {/* Children */}
-          <section className="rounded-2xl border border-border bg-card p-6 shadow-card">
-            <div className="mb-4 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-primary" />
-                <h2 className="text-sm font-semibold">Linked children</h2>
-              </div>
-              {editing && (
-                <button
-                  type="button"
-                  onClick={addStudent}
+          {guardian?.role === "parent" && (
+            <section className="rounded-2xl border border-border bg-card p-6 shadow-card">
+              <div className="mb-4 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-primary" />
+                  <h2 className="text-sm font-semibold">Linked children</h2>
+                </div>
+                <Link
+                  to="/settings/school"
                   className="inline-flex items-center gap-1 rounded-full border border-border bg-background/40 px-3 py-1 text-xs font-medium hover:border-primary hover:text-primary"
                 >
-                  <Plus className="h-3.5 w-3.5" /> Add child
-                </button>
-              )}
-            </div>
+                  <Plus className="h-3.5 w-3.5" /> Link child
+                </Link>
+              </div>
 
-            <div className="space-y-3">
-              {form.students.map((s, i) => (
-                <div
-                  key={i}
-                  className="rounded-xl border border-border bg-background/30 p-4"
-                >
-                  <div className="mb-2 flex items-center justify-between">
+              <div className="space-y-3">
+                {form.students.length === 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    No children linked yet. Ask your child for the link code in their app.
+                  </p>
+                )}
+                {form.students.map((s, i) => (
+                  <div
+                    key={s.studentId}
+                    className="rounded-xl border border-border bg-background/30 p-4"
+                  >
                     <span className="text-xs font-semibold text-muted-foreground">
                       Child {i + 1}
                       {i === 0 && (
@@ -436,59 +432,13 @@ function GuardianProfile() {
                         </span>
                       )}
                     </span>
-                    {editing && form.students.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => removeStudent(i)}
-                        className="text-destructive/80 hover:text-destructive"
-                        aria-label="Remove child"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    )}
+                    <p className="mt-1 font-medium">{s.name}</p>
+                    <p className="text-xs text-muted-foreground">{s.school || "School not set"}</p>
                   </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <Field label="Name">
-                      <input
-                        value={s.name || ""}
-                        onChange={(e) => updateStudent(i, { name: e.target.value })}
-                        disabled={disabled}
-                        placeholder="Child's full name"
-                        className="input-field mt-1 disabled:cursor-not-allowed disabled:opacity-70"
-                      />
-                    </Field>
-                    <Field label="Student ID">
-                      <input
-                        value={s.studentId}
-                        onChange={(e) => updateStudent(i, { studentId: e.target.value.toUpperCase() })}
-                        disabled={disabled}
-                        placeholder="SP-XXXX-XXXX"
-                        className="input-field mt-1 font-mono tracking-widest disabled:cursor-not-allowed disabled:opacity-70"
-                      />
-                    </Field>
-                    <Field label="School">
-                      <input
-                        value={s.school}
-                        onChange={(e) => updateStudent(i, { school: e.target.value })}
-                        disabled={disabled}
-                        placeholder="School name"
-                        className="input-field mt-1 disabled:cursor-not-allowed disabled:opacity-70"
-                      />
-                    </Field>
-                    <Field label="Grade / class">
-                      <input
-                        value={s.grade || ""}
-                        onChange={(e) => updateStudent(i, { grade: e.target.value })}
-                        disabled={disabled}
-                        placeholder="JHS 2, SHS 1, ..."
-                        className="input-field mt-1 disabled:cursor-not-allowed disabled:opacity-70"
-                      />
-                    </Field>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
+                ))}
+              </div>
+            </section>
+          )}
 
           {editing && (
             <div className="sticky bottom-4 z-10 flex items-center justify-end gap-2 rounded-2xl border border-border bg-card/90 p-3 shadow-card backdrop-blur">
