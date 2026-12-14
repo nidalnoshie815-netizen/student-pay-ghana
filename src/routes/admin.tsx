@@ -21,6 +21,7 @@ import {
 } from "@/lib/api";
 import { StepUpDialog, type StepUpRequest } from "@/components/StepUpDialog";
 import { PosDevicesAdmin } from "@/components/PosDevicesAdmin";
+import { OldWebsiteImport } from "@/components/OldWebsiteImport";
 import {
   LogOut,
   ShieldCheck,
@@ -417,6 +418,8 @@ function SuperAdminPanels() {
       </section>
 
       <PosDevicesAdmin vendors={vendors} askStepUp={setStepUpReq} />
+
+      <OldWebsiteImport askStepUp={setStepUpReq} />
 
       <section className="rounded-2xl border border-border bg-card p-4 shadow-card sm:p-6">
         <div className="mb-4 flex items-center gap-2">
