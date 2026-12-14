@@ -20,6 +20,7 @@ import {
   type VendorInfo,
 } from "@/lib/api";
 import { StepUpDialog, type StepUpRequest } from "@/components/StepUpDialog";
+import { PosDevicesAdmin } from "@/components/PosDevicesAdmin";
 import {
   LogOut,
   ShieldCheck,
@@ -39,7 +40,10 @@ export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
       { title: "Admin — StudentPay" },
-      { name: "description", content: "Platform admin: users, vendors, payouts and approvals." },
+      {
+        name: "description",
+        content: "Platform admin: users, vendors, POS devices, payouts and approvals.",
+      },
     ],
   }),
   component: AdminDashboard,
@@ -411,6 +415,8 @@ function SuperAdminPanels() {
           )}
         </div>
       </section>
+
+      <PosDevicesAdmin vendors={vendors} askStepUp={setStepUpReq} />
 
       <section className="rounded-2xl border border-border bg-card p-4 shadow-card sm:p-6">
         <div className="mb-4 flex items-center gap-2">

@@ -180,6 +180,8 @@ export interface Me {
   role: ApiRole;
   schoolId: string | null;
   phone: string | null;
+  /** The phone number was confirmed with an SMS code (needed for SMS alerts). */
+  phoneVerified?: boolean;
   emailVerified: boolean;
   twoFactorEnabled: boolean;
   mustChangePassword: boolean;
@@ -307,3 +309,92 @@ export const LEDGER_LABEL: Record<LedgerItem["type"], string> = {
   CASH_OUT: "Cash withdrawal",
   PAYOUT: "Payout",
 };
+
+// ------------------------------------------------- Student Pay POS (NFC cash withdrawals)
+
+export type WithdrawalReason =
+  "FOOD" | "TRANSPORT" | "BOOKS" | "SCHOOL_SUPPLIES" | "PERSONAL" | "OTHER";
+
+/** A child's cash withdrawal, as a parent sees it. */
+export interface ChildWithdrawal {
+  id: string;
+  reference: string;
+  transactionId: string | null;
+  amount: number;
+  currency: string;
+  status: "APPROVED" | "REVERSED";
+  reason: WithdrawalReason | null;
+  reasonLabel: string | null;
+  reasonNote: string | null;
+  vendorBusinessName: string | null;
+  deviceName: string | null;
+  channel: "POS_NFC" | "PAY_CODE";
+  reported: boolean;
+  createdAt: string;
+}
+
+export interface WithdrawalLimits {
+  dailyLimit: number | null;
+  perWithdrawalLimit: number | null;
+  alwaysRequireOtp: boolean;
+}
+
+export interface WithdrawalControls {
+  /** What this parent set. */
+  mine: WithdrawalLimits;
+  /** What applies, after combining every parent's limits (the strictest wins). */
+  effective: WithdrawalLimits;
+  system: {
+    maxPerWithdrawal: number;
+    maxPerDay: number;
+    otpMode: "ALWAYS" | "ABOVE_THRESHOLD";
+    otpThreshold: number;
+  };
+  frozen: { since: string; reason: string | null } | null;
+}
+
+export interface AppNotification {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  data: unknown;
+  read: boolean;
+  createdAt: string;
+}
+
+export type PosDeviceStatus = "PENDING_APPROVAL" | "ACTIVE" | "INACTIVE" | "REVOKED";
+
+export interface PosDevice {
+  id: string;
+  name: string;
+  serialNumber: string | null;
+  location: string | null;
+  status: PosDeviceStatus;
+  statusLabel: string;
+  vendor: { id: string; vendorId: string | null; businessName: string | null } | null;
+  deviceModel: string | null;
+  enrolled: boolean;
+  enrolledAt: string | null;
+  enrolmentCodeExpiresAt: string | null;
+  approvedAt: string | null;
+  blockedReason: string | null;
+  lastSeenAt: string | null;
+  createdAt: string;
+}
+
+export interface PosWithdrawalReceipt {
+  id: string;
+  reference: string;
+  status: "OPEN" | "APPROVED" | "DECLINED" | "CANCELLED" | "EXPIRED";
+  declineReason: string | null;
+  amount: number | null;
+  reasonLabel: string | null;
+  reasonNote: string | null;
+  student: { fullName: string; reference: string; schoolName: string | null };
+  cardLast4: string;
+  vendor: { vendorId: string | null; businessName: string | null };
+  device: { id: string; name: string };
+  createdAt: string;
+  decidedAt: string | null;
+}

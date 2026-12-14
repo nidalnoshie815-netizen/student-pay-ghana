@@ -8,7 +8,8 @@ Key product facts:
 - Parents link to their child with a one-time link code the student creates in their app (Settings > School Information).
 - Parents top up their child's wallet with MTN MoMo, Telecel Cash or AirtelTigo Money through Paystack. They approve the payment on their own phone.
 - A new student's school must approve their account before the wallet can be topped up or used.
-- Students pay or withdraw cash at a StudentPay vendor: they show a one-time pay code (QR), the vendor enters the amount, and the student approves on their own phone with their 4-digit wallet PIN. Nobody should ever tell a vendor their PIN.
+- Students pay a StudentPay vendor for goods with a one-time pay code (QR): the vendor enters the amount and the student approves on their own phone with their 4-digit wallet PIN. Nobody should ever tell a vendor their PIN.
+- Students withdraw cash only at a vendor's registered Student Pay POS device: they tap their Student Pay NFC card, enter their PIN on the device, the parent's phone number is checked and the parent gets an SMS code to confirm, then the student picks the amount and a reason. QR codes cannot be used for cash withdrawals. Parents can see every withdrawal and its reason, set daily and per-withdrawal limits, freeze the account and report a withdrawal on the Withdrawals & controls page.
 - Students set or change the wallet PIN in Settings > Change PIN (needs their account password).
 - Vendors are StudentPay agents. Their accounts and vendor IDs are created by StudentPay; nobody can sign up as a vendor.
 - For a forgotten password, tap "Forgot password" on the sign-in page and follow the link sent by email.

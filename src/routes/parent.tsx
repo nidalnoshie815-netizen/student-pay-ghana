@@ -18,6 +18,7 @@ import {
   Wallet,
   Send,
   Store,
+  ShieldCheck,
 } from "lucide-react";
 
 export const Route = createFileRoute("/parent")({
@@ -138,6 +139,24 @@ function ParentDashboard() {
             </Link>
           )}
         </section>
+
+        {student && (
+          <Link
+            to="/parent/withdrawals"
+            className="mt-4 flex items-center gap-3 rounded-2xl border border-primary/30 bg-card p-4 hover:border-primary"
+          >
+            <div className="rounded-xl bg-primary/10 p-2 text-primary">
+              <ShieldCheck className="h-5 w-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-semibold">Withdrawals & controls</div>
+              <div className="truncate text-xs text-muted-foreground">
+                Cash withdrawals and reasons, limits, freeze, reports
+              </div>
+            </div>
+            <span className="text-primary">→</span>
+          </Link>
+        )}
 
         {/* Quick actions */}
         <section className="mt-5">
