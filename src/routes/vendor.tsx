@@ -137,7 +137,7 @@ function VendorDashboard() {
               onClick={() => setTab("withdraw")}
               icon={<ArrowUpFromLine className="h-3.5 w-3.5" />}
             >
-              Cash withdrawal
+              Cash withdrawals
             </TabBtn>
           )}
           <TabBtn
@@ -163,8 +163,8 @@ function VendorDashboard() {
           </TabBtn>
         </div>
 
-        {tab === "scan" && <ChargePanel kind="PURCHASE" />}
-        {tab === "withdraw" && cashOut && <ChargePanel kind="CASH_OUT" />}
+        {tab === "scan" && <ChargePanel />}
+        {tab === "withdraw" && cashOut && <PosWithdrawalsPanel />}
         {tab === "payouts" && <PayoutsPanel info={v} />}
         {tab === "history" && (
           <HistoryPanel items={history.data?.items ?? []} loading={history.isLoading} />
@@ -342,9 +342,8 @@ function parsePayCode(text: string): string | null {
  * amount, and the student approves on their own phone with their wallet PIN. Money only
  * moves after the student approves, so the vendor never sees or types the student's PIN.
  */
-function ChargePanel({ kind }: { kind: "PURCHASE" | "CASH_OUT" }) {
+function ChargePanel() {
   const qc = useQueryClient();
-  const isCash = kind === "CASH_OUT";
   const [payCode, setPayCode] = useState("");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
@@ -361,7 +360,7 @@ function ChargePanel({ kind }: { kind: "PURCHASE" | "CASH_OUT" }) {
         if (c.status !== "PENDING") {
           setCharge(c);
           if (c.status === "APPROVED") {
-            toast.success(isCash ? "Approved. Give the student the cash." : "Payment received");
+            toast.success("Payment received");
             void qc.invalidateQueries({ queryKey: ["vendor-me"] });
             void qc.invalidateQueries({ queryKey: ["vendor-history"] });
           }
@@ -371,7 +370,7 @@ function ChargePanel({ kind }: { kind: "PURCHASE" | "CASH_OUT" }) {
       }
     }, 2000);
     return () => clearInterval(t);
-  }, [charge, isCash, qc]);
+  }, [charge, qc]);
 
   const handleDecoded = (raw: string) => {
     const code = parsePayCode(raw);
@@ -404,7 +403,7 @@ function ChargePanel({ kind }: { kind: "PURCHASE" | "CASH_OUT" }) {
         body: {
           payCode: code,
           amount: toPesewas(amt),
-          kind,
+          kind: "PURCHASE",
           ...(note.trim() ? { description: note.trim() } : {}),
         },
         idempotencyKey: idemKey.current,
@@ -430,10 +429,7 @@ function ChargePanel({ kind }: { kind: "PURCHASE" | "CASH_OUT" }) {
   if (charge) {
     const amt = formatGhsFromPesewas(charge.amount);
     return (
-      <Card
-        title={isCash ? "Cash withdrawal" : "Charge student"}
-        icon={<Banknote className="h-4 w-4 text-primary" />}
-      >
+      <Card title="Charge student" icon={<Banknote className="h-4 w-4 text-primary" />}>
         <div className="rounded-xl border border-border bg-background/50 p-4 space-y-1 text-sm">
           <Row k="Student" v={charge.studentFirstName ?? "—"} />
           <Row k="Amount" v={amt} strong />
@@ -445,9 +441,7 @@ function ChargePanel({ kind }: { kind: "PURCHASE" | "CASH_OUT" }) {
             <Loader2 className="mx-auto h-6 w-6 animate-spin text-primary" />
             <p className="text-sm">Waiting for the student to approve on their phone…</p>
             <p className="text-xs text-muted-foreground">
-              {isCash
-                ? "Do not hand over any cash until this shows Approved."
-                : "Do not hand over goods until this shows Approved."}
+              Do not hand over goods until this shows Approved.
             </p>
             <button onClick={cancel} className="rounded-xl border border-border px-4 py-2 text-sm">
               <XCircle className="mr-1 inline h-4 w-4" /> Cancel request
@@ -457,11 +451,7 @@ function ChargePanel({ kind }: { kind: "PURCHASE" | "CASH_OUT" }) {
           <div className="mt-4 rounded-xl border border-primary/30 bg-primary/5 p-4 text-center">
             <CheckCircle2 className="mx-auto h-8 w-8 text-primary" />
             <p className="mt-2 font-semibold">Approved</p>
-            <p className="text-sm text-muted-foreground">
-              {isCash
-                ? `Give ${charge.studentFirstName ?? "the student"} ${amt} in cash now.`
-                : `${amt} was added to your balance.`}
-            </p>
+            <p className="text-sm text-muted-foreground">{`${amt} was added to your balance.`}</p>
           </div>
         ) : (
           <div className="mt-4 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-center">
@@ -477,7 +467,7 @@ function ChargePanel({ kind }: { kind: "PURCHASE" | "CASH_OUT" }) {
             onClick={reset}
             className="mt-4 w-full rounded-xl bg-gradient-primary py-3 font-semibold text-primary-foreground shadow-glow"
           >
-            New {isCash ? "withdrawal" : "charge"}
+            New charge
           </button>
         )}
       </Card>
@@ -493,16 +483,7 @@ function ChargePanel({ kind }: { kind: "PURCHASE" | "CASH_OUT" }) {
         <QRScanner onDecoded={handleDecoded} />
       </Card>
 
-      <Card
-        title={isCash ? "Process cash withdrawal" : "Charge student"}
-        icon={
-          isCash ? (
-            <ArrowUpFromLine className="h-4 w-4 text-primary" />
-          ) : (
-            <Banknote className="h-4 w-4 text-primary" />
-          )
-        }
-      >
+      <Card title="Charge student" icon={<Banknote className="h-4 w-4 text-primary" />}>
         <form onSubmit={submit} className="space-y-3">
           <div>
             <label className="text-xs text-muted-foreground">
@@ -521,21 +502,19 @@ function ChargePanel({ kind }: { kind: "PURCHASE" | "CASH_OUT" }) {
             type="number"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            placeholder={isCash ? "Cash amount (GHS)" : "Amount (GHS)"}
+            placeholder="Amount (GHS)"
             className="input-field"
             required
             min="0.01"
             step="0.01"
           />
-          {!isCash && (
-            <input
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="What is it for? (optional)"
-              maxLength={200}
-              className="input-field"
-            />
-          )}
+          <input
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="What is it for? (optional)"
+            maxLength={200}
+            className="input-field"
+          />
           <div className="flex items-start gap-2 rounded-xl border border-primary/30 bg-primary/5 p-3 text-xs">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
             <p className="text-muted-foreground">
@@ -552,6 +531,32 @@ function ChargePanel({ kind }: { kind: "PURCHASE" | "CASH_OUT" }) {
         </form>
       </Card>
     </div>
+  );
+}
+
+/**
+ * Cash withdrawals are no longer done here with QR pay codes. They are done only on a registered
+ * Student Pay POS device with the student's NFC card, PIN and the parent's confirmation.
+ */
+function PosWithdrawalsPanel() {
+  return (
+    <Card title="Cash withdrawals" icon={<ArrowUpFromLine className="h-4 w-4 text-primary" />}>
+      <div className="space-y-3 text-sm">
+        <p>
+          Student cash withdrawals are now done only in the <strong>Student Pay POS</strong> app, on
+          a device registered to your business. The student taps their Student Pay NFC card and
+          enters their PIN, and the parent confirms.
+        </p>
+        <p className="text-muted-foreground">
+          QR pay codes can no longer be used for cash withdrawals. You can still use them to charge
+          students for goods in the Scan / Charge tab.
+        </p>
+        <p className="text-muted-foreground">
+          To get a device registered, contact Student Pay. Withdrawals you process on the POS appear
+          in your History and in your balance.
+        </p>
+      </div>
+    </Card>
   );
 }
 

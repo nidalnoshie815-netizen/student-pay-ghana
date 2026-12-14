@@ -26,6 +26,7 @@ import { Route as AddMoneyTelecelRouteImport } from './routes/add-money.telecel'
 import { Route as GuardianAuthRouteImport } from './routes/guardian.auth'
 import { Route as GuardianForgotPasswordRouteImport } from './routes/guardian.forgot-password'
 import { Route as GuardianProfileRouteImport } from './routes/guardian.profile'
+import { Route as ParentWithdrawalsRouteImport } from './routes/parent_.withdrawals'
 import { Route as PaymentsCallbackRouteImport } from './routes/payments.callback'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
 import { Route as SettingsChangePasswordRouteImport } from './routes/settings.change-password'
@@ -123,6 +124,11 @@ const GuardianProfileRoute = GuardianProfileRouteImport.update({
   path: '/guardian/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ParentWithdrawalsRoute = ParentWithdrawalsRouteImport.update({
+  id: '/parent_/withdrawals',
+  path: '/parent/withdrawals',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PaymentsCallbackRoute = PaymentsCallbackRouteImport.update({
   id: '/payments/callback',
   path: '/payments/callback',
@@ -197,6 +203,7 @@ export interface FileRoutesByFullPath {
   '/guardian/auth': typeof GuardianAuthRoute
   '/guardian/forgot-password': typeof GuardianForgotPasswordRoute
   '/guardian/profile': typeof GuardianProfileRoute
+  '/parent/withdrawals': typeof ParentWithdrawalsRoute
   '/payments/callback': typeof PaymentsCallbackRoute
   '/settings/change-password': typeof SettingsChangePasswordRoute
   '/settings/change-pin': typeof SettingsChangePinRoute
@@ -226,6 +233,7 @@ export interface FileRoutesByTo {
   '/guardian/auth': typeof GuardianAuthRoute
   '/guardian/forgot-password': typeof GuardianForgotPasswordRoute
   '/guardian/profile': typeof GuardianProfileRoute
+  '/parent/withdrawals': typeof ParentWithdrawalsRoute
   '/payments/callback': typeof PaymentsCallbackRoute
   '/settings/change-password': typeof SettingsChangePasswordRoute
   '/settings/change-pin': typeof SettingsChangePinRoute
@@ -257,6 +265,7 @@ export interface FileRoutesById {
   '/guardian/auth': typeof GuardianAuthRoute
   '/guardian/forgot-password': typeof GuardianForgotPasswordRoute
   '/guardian/profile': typeof GuardianProfileRoute
+  '/parent_/withdrawals': typeof ParentWithdrawalsRoute
   '/payments/callback': typeof PaymentsCallbackRoute
   '/settings/change-password': typeof SettingsChangePasswordRoute
   '/settings/change-pin': typeof SettingsChangePinRoute
@@ -289,6 +298,7 @@ export interface FileRouteTypes {
     | '/guardian/auth'
     | '/guardian/forgot-password'
     | '/guardian/profile'
+    | '/parent/withdrawals'
     | '/payments/callback'
     | '/settings/change-password'
     | '/settings/change-pin'
@@ -318,6 +328,7 @@ export interface FileRouteTypes {
     | '/guardian/auth'
     | '/guardian/forgot-password'
     | '/guardian/profile'
+    | '/parent/withdrawals'
     | '/payments/callback'
     | '/settings/change-password'
     | '/settings/change-pin'
@@ -348,6 +359,7 @@ export interface FileRouteTypes {
     | '/guardian/auth'
     | '/guardian/forgot-password'
     | '/guardian/profile'
+    | '/parent_/withdrawals'
     | '/payments/callback'
     | '/settings/change-password'
     | '/settings/change-pin'
@@ -376,6 +388,7 @@ export interface RootRouteChildren {
   GuardianAuthRoute: typeof GuardianAuthRoute
   GuardianForgotPasswordRoute: typeof GuardianForgotPasswordRoute
   GuardianProfileRoute: typeof GuardianProfileRoute
+  ParentWithdrawalsRoute: typeof ParentWithdrawalsRoute
   PaymentsCallbackRoute: typeof PaymentsCallbackRoute
 }
 
@@ -498,6 +511,13 @@ declare module '@tanstack/react-router' {
       path: '/guardian/profile'
       fullPath: '/guardian/profile'
       preLoaderRoute: typeof GuardianProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/parent_/withdrawals': {
+      id: '/parent_/withdrawals'
+      path: '/parent/withdrawals'
+      fullPath: '/parent/withdrawals'
+      preLoaderRoute: typeof ParentWithdrawalsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/payments/callback': {
@@ -641,6 +661,7 @@ const rootRouteChildren: RootRouteChildren = {
   GuardianAuthRoute: GuardianAuthRoute,
   GuardianForgotPasswordRoute: GuardianForgotPasswordRoute,
   GuardianProfileRoute: GuardianProfileRoute,
+  ParentWithdrawalsRoute: ParentWithdrawalsRoute,
   PaymentsCallbackRoute: PaymentsCallbackRoute,
 }
 export const routeTree = rootRouteImport
