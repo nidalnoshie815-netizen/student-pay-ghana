@@ -4,7 +4,7 @@ import { Logo } from "@/components/Logo";
 import { QuickActions } from "@/components/QuickActions";
 import { BottomNav } from "@/components/BottomNav";
 import { formatGHS, type Transaction, type TxCategory } from "@/lib/mock-store";
-import { useStore } from "@/hooks/use-store";
+import { useWalletView } from "@/lib/wallet-data";
 import { useGuardian } from "@/hooks/use-guardian";
 
 import { signOut } from "@/lib/guardian-auth";
@@ -33,10 +33,13 @@ export const Route = createFileRoute("/parent")({
 function ParentDashboard() {
   const navigate = useNavigate();
   const guardian = useGuardian();
-  const { account, transactions } = useStore();
+  const { student, setSelected, account, transactions } = useWalletView(guardian);
 
   useEffect(() => {
-    if (!guardian) { navigate({ to: "/guardian/auth" }); return; }
+    if (!guardian) {
+      navigate({ to: "/guardian/auth" });
+      return;
+    }
     const role = (guardian.role as "parent" | "student" | "vendor" | "admin") || "parent";
     if (role !== "parent") {
       const map = { student: "/student", vendor: "/vendor", admin: "/admin" } as const;
@@ -45,8 +48,8 @@ function ParentDashboard() {
   }, [guardian, navigate]);
 
   const aiAlerts = useMemo(
-    () => generateAIAlerts(account, transactions),
-    [account, transactions],
+    () => (student ? generateAIAlerts(account, transactions) : []),
+    [account, transactions, student],
   );
 
   if (!guardian) return null;
@@ -91,9 +94,7 @@ function ParentDashboard() {
       <main className="mx-auto w-full max-w-md px-4 sm:max-w-lg sm:px-5 lg:max-w-2xl">
         <p className="mb-3 text-sm text-muted-foreground">
           Welcome back,{" "}
-          <span className="font-semibold text-foreground">
-            {guardian.fullName.split(" ")[0]}
-          </span>
+          <span className="font-semibold text-foreground">{guardian.fullName.split(" ")[0]}</span>
         </p>
 
         {/* Balance card */}
@@ -109,11 +110,34 @@ function ParentDashboard() {
             </div>
             <div className="text-right">
               <div className="opacity-70">ID</div>
-              <div className="font-mono tracking-wider">{account.studentId}</div>
+              <div className="font-mono tracking-wider">
+                {account.studentId ? account.studentId.slice(0, 8).toUpperCase() : "—"}
+              </div>
             </div>
           </div>
+          {guardian.students.length > 1 && (
+            <select
+              aria-label="Choose child"
+              className="mt-4 w-full rounded-xl bg-white/15 px-3 py-2 text-sm text-primary-foreground"
+              value={student?.studentId ?? ""}
+              onChange={(e) => setSelected(e.target.value)}
+            >
+              {guardian.students.map((k) => (
+                <option key={k.studentId} value={k.studentId} className="text-foreground">
+                  {k.name ?? k.studentId}
+                </option>
+              ))}
+            </select>
+          )}
+          {!student && (
+            <Link
+              to="/settings/school"
+              className="mt-4 inline-block rounded-xl bg-white/20 px-3 py-2 text-xs font-semibold"
+            >
+              Link your child with their link code
+            </Link>
+          )}
         </section>
-
 
         {/* Quick actions */}
         <section className="mt-5">
@@ -156,10 +180,7 @@ function ParentDashboard() {
             <h2 className="text-xs uppercase tracking-wider text-muted-foreground">
               Recent transactions
             </h2>
-            <Link
-              to="/transactions"
-              className="text-xs font-medium text-primary hover:underline"
-            >
+            <Link to="/transactions" className="text-xs font-medium text-primary hover:underline">
               See all
             </Link>
           </div>
@@ -224,8 +245,7 @@ function categoryIcon(c: TxCategory) {
 
 function CategoryTxRow({ tx }: { tx: Transaction }) {
   const isDeposit = tx.type === "deposit";
-  const category: TxCategory =
-    tx.category ?? (isDeposit ? "Wallet Funding" : "Vendor Payment");
+  const category: TxCategory = tx.category ?? (isDeposit ? "Wallet Funding" : "Vendor Payment");
   const Icon = categoryIcon(category);
   return (
     <div className="flex items-center gap-3 p-3.5 sm:p-4">
@@ -255,12 +275,10 @@ function CategoryTxRow({ tx }: { tx: Transaction }) {
         >
           {isDeposit ? "+" : "−"} {formatGHS(tx.amount)}
         </span>
-
       </div>
     </div>
   );
 }
-
 
 function timeAgo(ts: number) {
   const s = Math.floor((Date.now() - ts) / 1000);

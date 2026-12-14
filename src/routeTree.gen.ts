@@ -9,72 +9,38 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as VendorRouteImport } from './routes/vendor'
-import { Route as TransactionsRouteImport } from './routes/transactions'
-import { Route as StudentRouteImport } from './routes/student'
-import { Route as SettingsRouteImport } from './routes/settings'
-import { Route as ResetPasswordRouteImport } from './routes/reset-password'
-import { Route as ParentRouteImport } from './routes/parent'
-import { Route as InsightsRouteImport } from './routes/insights'
-import { Route as AdminRouteImport } from './routes/admin'
-import { Route as AddMoneyRouteImport } from './routes/add-money'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as SettingsIndexRouteImport } from './routes/settings.index'
-import { Route as SettingsTermsRouteImport } from './routes/settings.terms'
-import { Route as SettingsSchoolRouteImport } from './routes/settings.school'
-import { Route as SettingsPrivacyRouteImport } from './routes/settings.privacy'
-import { Route as SettingsLanguageRouteImport } from './routes/settings.language'
-import { Route as SettingsHelpRouteImport } from './routes/settings.help'
-import { Route as SettingsFeedbackRouteImport } from './routes/settings.feedback'
-import { Route as SettingsContactRouteImport } from './routes/settings.contact'
-import { Route as SettingsChangePinRouteImport } from './routes/settings.change-pin'
-import { Route as SettingsChangePasswordRouteImport } from './routes/settings.change-password'
-import { Route as PaymentsCallbackRouteImport } from './routes/payments.callback'
-import { Route as GuardianProfileRouteImport } from './routes/guardian.profile'
-import { Route as GuardianForgotPasswordRouteImport } from './routes/guardian.forgot-password'
-import { Route as GuardianAuthRouteImport } from './routes/guardian.auth'
-import { Route as AddMoneyTelecelRouteImport } from './routes/add-money.telecel'
-import { Route as AddMoneyMtnRouteImport } from './routes/add-money.mtn'
+import { Route as AddMoneyRouteImport } from './routes/add-money'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as InsightsRouteImport } from './routes/insights'
+import { Route as ParentRouteImport } from './routes/parent'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as StudentRouteImport } from './routes/student'
+import { Route as TransactionsRouteImport } from './routes/transactions'
+import { Route as VendorRouteImport } from './routes/vendor'
+import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AddMoneyAirteltigoRouteImport } from './routes/add-money.airteltigo'
+import { Route as AddMoneyMtnRouteImport } from './routes/add-money.mtn'
+import { Route as AddMoneyTelecelRouteImport } from './routes/add-money.telecel'
+import { Route as GuardianAuthRouteImport } from './routes/guardian.auth'
+import { Route as GuardianForgotPasswordRouteImport } from './routes/guardian.forgot-password'
+import { Route as GuardianProfileRouteImport } from './routes/guardian.profile'
+import { Route as PaymentsCallbackRouteImport } from './routes/payments.callback'
+import { Route as SettingsIndexRouteImport } from './routes/settings.index'
+import { Route as SettingsChangePasswordRouteImport } from './routes/settings.change-password'
+import { Route as SettingsChangePinRouteImport } from './routes/settings.change-pin'
+import { Route as SettingsContactRouteImport } from './routes/settings.contact'
+import { Route as SettingsFeedbackRouteImport } from './routes/settings.feedback'
+import { Route as SettingsHelpRouteImport } from './routes/settings.help'
+import { Route as SettingsLanguageRouteImport } from './routes/settings.language'
+import { Route as SettingsPrivacyRouteImport } from './routes/settings.privacy'
+import { Route as SettingsSchoolRouteImport } from './routes/settings.school'
+import { Route as SettingsTermsRouteImport } from './routes/settings.terms'
 
-const VendorRoute = VendorRouteImport.update({
-  id: '/vendor',
-  path: '/vendor',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TransactionsRoute = TransactionsRouteImport.update({
-  id: '/transactions',
-  path: '/transactions',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const StudentRoute = StudentRouteImport.update({
-  id: '/student',
-  path: '/student',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SettingsRoute = SettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ResetPasswordRoute = ResetPasswordRouteImport.update({
-  id: '/reset-password',
-  path: '/reset-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ParentRoute = ParentRouteImport.update({
-  id: '/parent',
-  path: '/parent',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const InsightsRoute = InsightsRouteImport.update({
-  id: '/insights',
-  path: '/insights',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminRoute = AdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AddMoneyRoute = AddMoneyRouteImport.update({
@@ -82,84 +48,54 @@ const AddMoneyRoute = AddMoneyRouteImport.update({
   path: '/add-money',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SettingsIndexRoute = SettingsIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsTermsRoute = SettingsTermsRouteImport.update({
-  id: '/terms',
-  path: '/terms',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsSchoolRoute = SettingsSchoolRouteImport.update({
-  id: '/school',
-  path: '/school',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsPrivacyRoute = SettingsPrivacyRouteImport.update({
-  id: '/privacy',
-  path: '/privacy',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsLanguageRoute = SettingsLanguageRouteImport.update({
-  id: '/language',
-  path: '/language',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsHelpRoute = SettingsHelpRouteImport.update({
-  id: '/help',
-  path: '/help',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsFeedbackRoute = SettingsFeedbackRouteImport.update({
-  id: '/feedback',
-  path: '/feedback',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsContactRoute = SettingsContactRouteImport.update({
-  id: '/contact',
-  path: '/contact',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsChangePinRoute = SettingsChangePinRouteImport.update({
-  id: '/change-pin',
-  path: '/change-pin',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsChangePasswordRoute = SettingsChangePasswordRouteImport.update({
-  id: '/change-password',
-  path: '/change-password',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const PaymentsCallbackRoute = PaymentsCallbackRouteImport.update({
-  id: '/payments/callback',
-  path: '/payments/callback',
+const InsightsRoute = InsightsRouteImport.update({
+  id: '/insights',
+  path: '/insights',
   getParentRoute: () => rootRouteImport,
 } as any)
-const GuardianProfileRoute = GuardianProfileRouteImport.update({
-  id: '/guardian/profile',
-  path: '/guardian/profile',
+const ParentRoute = ParentRouteImport.update({
+  id: '/parent',
+  path: '/parent',
   getParentRoute: () => rootRouteImport,
 } as any)
-const GuardianForgotPasswordRoute = GuardianForgotPasswordRouteImport.update({
-  id: '/guardian/forgot-password',
-  path: '/guardian/forgot-password',
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
-const GuardianAuthRoute = GuardianAuthRouteImport.update({
-  id: '/guardian/auth',
-  path: '/guardian/auth',
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AddMoneyTelecelRoute = AddMoneyTelecelRouteImport.update({
-  id: '/telecel',
-  path: '/telecel',
+const StudentRoute = StudentRouteImport.update({
+  id: '/student',
+  path: '/student',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TransactionsRoute = TransactionsRouteImport.update({
+  id: '/transactions',
+  path: '/transactions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VendorRoute = VendorRouteImport.update({
+  id: '/vendor',
+  path: '/vendor',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerifyEmailRoute = VerifyEmailRouteImport.update({
+  id: '/verify-email',
+  path: '/verify-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AddMoneyAirteltigoRoute = AddMoneyAirteltigoRouteImport.update({
+  id: '/airteltigo',
+  path: '/airteltigo',
   getParentRoute: () => AddMoneyRoute,
 } as any)
 const AddMoneyMtnRoute = AddMoneyMtnRouteImport.update({
@@ -167,10 +103,80 @@ const AddMoneyMtnRoute = AddMoneyMtnRouteImport.update({
   path: '/mtn',
   getParentRoute: () => AddMoneyRoute,
 } as any)
-const AddMoneyAirteltigoRoute = AddMoneyAirteltigoRouteImport.update({
-  id: '/airteltigo',
-  path: '/airteltigo',
+const AddMoneyTelecelRoute = AddMoneyTelecelRouteImport.update({
+  id: '/telecel',
+  path: '/telecel',
   getParentRoute: () => AddMoneyRoute,
+} as any)
+const GuardianAuthRoute = GuardianAuthRouteImport.update({
+  id: '/guardian/auth',
+  path: '/guardian/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuardianForgotPasswordRoute = GuardianForgotPasswordRouteImport.update({
+  id: '/guardian/forgot-password',
+  path: '/guardian/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuardianProfileRoute = GuardianProfileRouteImport.update({
+  id: '/guardian/profile',
+  path: '/guardian/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PaymentsCallbackRoute = PaymentsCallbackRouteImport.update({
+  id: '/payments/callback',
+  path: '/payments/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsIndexRoute = SettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsChangePasswordRoute = SettingsChangePasswordRouteImport.update({
+  id: '/change-password',
+  path: '/change-password',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsChangePinRoute = SettingsChangePinRouteImport.update({
+  id: '/change-pin',
+  path: '/change-pin',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsContactRoute = SettingsContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsFeedbackRoute = SettingsFeedbackRouteImport.update({
+  id: '/feedback',
+  path: '/feedback',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsHelpRoute = SettingsHelpRouteImport.update({
+  id: '/help',
+  path: '/help',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsLanguageRoute = SettingsLanguageRouteImport.update({
+  id: '/language',
+  path: '/language',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsPrivacyRoute = SettingsPrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsSchoolRoute = SettingsSchoolRouteImport.update({
+  id: '/school',
+  path: '/school',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsTermsRoute = SettingsTermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => SettingsRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -184,6 +190,7 @@ export interface FileRoutesByFullPath {
   '/student': typeof StudentRoute
   '/transactions': typeof TransactionsRoute
   '/vendor': typeof VendorRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/add-money/airteltigo': typeof AddMoneyAirteltigoRoute
   '/add-money/mtn': typeof AddMoneyMtnRoute
   '/add-money/telecel': typeof AddMoneyTelecelRoute
@@ -212,6 +219,7 @@ export interface FileRoutesByTo {
   '/student': typeof StudentRoute
   '/transactions': typeof TransactionsRoute
   '/vendor': typeof VendorRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/add-money/airteltigo': typeof AddMoneyAirteltigoRoute
   '/add-money/mtn': typeof AddMoneyMtnRoute
   '/add-money/telecel': typeof AddMoneyTelecelRoute
@@ -242,6 +250,7 @@ export interface FileRoutesById {
   '/student': typeof StudentRoute
   '/transactions': typeof TransactionsRoute
   '/vendor': typeof VendorRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/add-money/airteltigo': typeof AddMoneyAirteltigoRoute
   '/add-money/mtn': typeof AddMoneyMtnRoute
   '/add-money/telecel': typeof AddMoneyTelecelRoute
@@ -273,6 +282,7 @@ export interface FileRouteTypes {
     | '/student'
     | '/transactions'
     | '/vendor'
+    | '/verify-email'
     | '/add-money/airteltigo'
     | '/add-money/mtn'
     | '/add-money/telecel'
@@ -301,6 +311,7 @@ export interface FileRouteTypes {
     | '/student'
     | '/transactions'
     | '/vendor'
+    | '/verify-email'
     | '/add-money/airteltigo'
     | '/add-money/mtn'
     | '/add-money/telecel'
@@ -330,6 +341,7 @@ export interface FileRouteTypes {
     | '/student'
     | '/transactions'
     | '/vendor'
+    | '/verify-email'
     | '/add-money/airteltigo'
     | '/add-money/mtn'
     | '/add-money/telecel'
@@ -360,6 +372,7 @@ export interface RootRouteChildren {
   StudentRoute: typeof StudentRoute
   TransactionsRoute: typeof TransactionsRoute
   VendorRoute: typeof VendorRoute
+  VerifyEmailRoute: typeof VerifyEmailRoute
   GuardianAuthRoute: typeof GuardianAuthRoute
   GuardianForgotPasswordRoute: typeof GuardianForgotPasswordRoute
   GuardianProfileRoute: typeof GuardianProfileRoute
@@ -368,60 +381,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/vendor': {
-      id: '/vendor'
-      path: '/vendor'
-      fullPath: '/vendor'
-      preLoaderRoute: typeof VendorRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/transactions': {
-      id: '/transactions'
-      path: '/transactions'
-      fullPath: '/transactions'
-      preLoaderRoute: typeof TransactionsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/student': {
-      id: '/student'
-      path: '/student'
-      fullPath: '/student'
-      preLoaderRoute: typeof StudentRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/settings': {
-      id: '/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof SettingsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reset-password': {
-      id: '/reset-password'
-      path: '/reset-password'
-      fullPath: '/reset-password'
-      preLoaderRoute: typeof ResetPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/parent': {
-      id: '/parent'
-      path: '/parent'
-      fullPath: '/parent'
-      preLoaderRoute: typeof ParentRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/insights': {
-      id: '/insights'
-      path: '/insights'
-      fullPath: '/insights'
-      preLoaderRoute: typeof InsightsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin': {
-      id: '/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AdminRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/add-money': {
@@ -431,116 +395,74 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AddMoneyRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/': {
-      id: '/settings/'
-      path: '/'
-      fullPath: '/settings/'
-      preLoaderRoute: typeof SettingsIndexRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/terms': {
-      id: '/settings/terms'
-      path: '/terms'
-      fullPath: '/settings/terms'
-      preLoaderRoute: typeof SettingsTermsRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/school': {
-      id: '/settings/school'
-      path: '/school'
-      fullPath: '/settings/school'
-      preLoaderRoute: typeof SettingsSchoolRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/privacy': {
-      id: '/settings/privacy'
-      path: '/privacy'
-      fullPath: '/settings/privacy'
-      preLoaderRoute: typeof SettingsPrivacyRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/language': {
-      id: '/settings/language'
-      path: '/language'
-      fullPath: '/settings/language'
-      preLoaderRoute: typeof SettingsLanguageRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/help': {
-      id: '/settings/help'
-      path: '/help'
-      fullPath: '/settings/help'
-      preLoaderRoute: typeof SettingsHelpRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/feedback': {
-      id: '/settings/feedback'
-      path: '/feedback'
-      fullPath: '/settings/feedback'
-      preLoaderRoute: typeof SettingsFeedbackRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/contact': {
-      id: '/settings/contact'
-      path: '/contact'
-      fullPath: '/settings/contact'
-      preLoaderRoute: typeof SettingsContactRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/change-pin': {
-      id: '/settings/change-pin'
-      path: '/change-pin'
-      fullPath: '/settings/change-pin'
-      preLoaderRoute: typeof SettingsChangePinRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/change-password': {
-      id: '/settings/change-password'
-      path: '/change-password'
-      fullPath: '/settings/change-password'
-      preLoaderRoute: typeof SettingsChangePasswordRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/payments/callback': {
-      id: '/payments/callback'
-      path: '/payments/callback'
-      fullPath: '/payments/callback'
-      preLoaderRoute: typeof PaymentsCallbackRouteImport
+    '/insights': {
+      id: '/insights'
+      path: '/insights'
+      fullPath: '/insights'
+      preLoaderRoute: typeof InsightsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/guardian/profile': {
-      id: '/guardian/profile'
-      path: '/guardian/profile'
-      fullPath: '/guardian/profile'
-      preLoaderRoute: typeof GuardianProfileRouteImport
+    '/parent': {
+      id: '/parent'
+      path: '/parent'
+      fullPath: '/parent'
+      preLoaderRoute: typeof ParentRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/guardian/forgot-password': {
-      id: '/guardian/forgot-password'
-      path: '/guardian/forgot-password'
-      fullPath: '/guardian/forgot-password'
-      preLoaderRoute: typeof GuardianForgotPasswordRouteImport
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/guardian/auth': {
-      id: '/guardian/auth'
-      path: '/guardian/auth'
-      fullPath: '/guardian/auth'
-      preLoaderRoute: typeof GuardianAuthRouteImport
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/add-money/telecel': {
-      id: '/add-money/telecel'
-      path: '/telecel'
-      fullPath: '/add-money/telecel'
-      preLoaderRoute: typeof AddMoneyTelecelRouteImport
+    '/student': {
+      id: '/student'
+      path: '/student'
+      fullPath: '/student'
+      preLoaderRoute: typeof StudentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/transactions': {
+      id: '/transactions'
+      path: '/transactions'
+      fullPath: '/transactions'
+      preLoaderRoute: typeof TransactionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/vendor': {
+      id: '/vendor'
+      path: '/vendor'
+      fullPath: '/vendor'
+      preLoaderRoute: typeof VendorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verify-email': {
+      id: '/verify-email'
+      path: '/verify-email'
+      fullPath: '/verify-email'
+      preLoaderRoute: typeof VerifyEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/add-money/airteltigo': {
+      id: '/add-money/airteltigo'
+      path: '/airteltigo'
+      fullPath: '/add-money/airteltigo'
+      preLoaderRoute: typeof AddMoneyAirteltigoRouteImport
       parentRoute: typeof AddMoneyRoute
     }
     '/add-money/mtn': {
@@ -550,12 +472,110 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AddMoneyMtnRouteImport
       parentRoute: typeof AddMoneyRoute
     }
-    '/add-money/airteltigo': {
-      id: '/add-money/airteltigo'
-      path: '/airteltigo'
-      fullPath: '/add-money/airteltigo'
-      preLoaderRoute: typeof AddMoneyAirteltigoRouteImport
+    '/add-money/telecel': {
+      id: '/add-money/telecel'
+      path: '/telecel'
+      fullPath: '/add-money/telecel'
+      preLoaderRoute: typeof AddMoneyTelecelRouteImport
       parentRoute: typeof AddMoneyRoute
+    }
+    '/guardian/auth': {
+      id: '/guardian/auth'
+      path: '/guardian/auth'
+      fullPath: '/guardian/auth'
+      preLoaderRoute: typeof GuardianAuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guardian/forgot-password': {
+      id: '/guardian/forgot-password'
+      path: '/guardian/forgot-password'
+      fullPath: '/guardian/forgot-password'
+      preLoaderRoute: typeof GuardianForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guardian/profile': {
+      id: '/guardian/profile'
+      path: '/guardian/profile'
+      fullPath: '/guardian/profile'
+      preLoaderRoute: typeof GuardianProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/payments/callback': {
+      id: '/payments/callback'
+      path: '/payments/callback'
+      fullPath: '/payments/callback'
+      preLoaderRoute: typeof PaymentsCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/': {
+      id: '/settings/'
+      path: '/'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof SettingsIndexRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/change-password': {
+      id: '/settings/change-password'
+      path: '/change-password'
+      fullPath: '/settings/change-password'
+      preLoaderRoute: typeof SettingsChangePasswordRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/change-pin': {
+      id: '/settings/change-pin'
+      path: '/change-pin'
+      fullPath: '/settings/change-pin'
+      preLoaderRoute: typeof SettingsChangePinRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/contact': {
+      id: '/settings/contact'
+      path: '/contact'
+      fullPath: '/settings/contact'
+      preLoaderRoute: typeof SettingsContactRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/feedback': {
+      id: '/settings/feedback'
+      path: '/feedback'
+      fullPath: '/settings/feedback'
+      preLoaderRoute: typeof SettingsFeedbackRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/help': {
+      id: '/settings/help'
+      path: '/help'
+      fullPath: '/settings/help'
+      preLoaderRoute: typeof SettingsHelpRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/language': {
+      id: '/settings/language'
+      path: '/language'
+      fullPath: '/settings/language'
+      preLoaderRoute: typeof SettingsLanguageRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/privacy': {
+      id: '/settings/privacy'
+      path: '/privacy'
+      fullPath: '/settings/privacy'
+      preLoaderRoute: typeof SettingsPrivacyRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/school': {
+      id: '/settings/school'
+      path: '/school'
+      fullPath: '/settings/school'
+      preLoaderRoute: typeof SettingsSchoolRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/terms': {
+      id: '/settings/terms'
+      path: '/terms'
+      fullPath: '/settings/terms'
+      preLoaderRoute: typeof SettingsTermsRouteImport
+      parentRoute: typeof SettingsRoute
     }
   }
 }
@@ -617,6 +637,7 @@ const rootRouteChildren: RootRouteChildren = {
   StudentRoute: StudentRoute,
   TransactionsRoute: TransactionsRoute,
   VendorRoute: VendorRoute,
+  VerifyEmailRoute: VerifyEmailRoute,
   GuardianAuthRoute: GuardianAuthRoute,
   GuardianForgotPasswordRoute: GuardianForgotPasswordRoute,
   GuardianProfileRoute: GuardianProfileRoute,

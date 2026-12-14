@@ -35,7 +35,7 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   console.error(error);
   const router = useRouter();
 
@@ -122,10 +122,10 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const showInnerPageBackground = pathname !== "/";
-  // Hydrate the guardian session cache from Supabase on mount and keep it
+  // Restore the login from the Studentpay backend (refresh cookie) on mount and keep it
   // in sync with sign-in / sign-out events across the app.
   if (typeof window !== "undefined") {
-    // Lazy import to avoid pulling supabase into SSR-critical path.
+    // Lazy import keeps auth code out of the SSR-critical path.
     void import("@/lib/guardian-auth").then((m) => m.initAuth());
   }
 

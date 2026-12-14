@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowDownLeft, ArrowLeft, ArrowUpRight } from "lucide-react";
 import { useGuardian } from "@/hooks/use-guardian";
-import { useStore } from "@/hooks/use-store";
+import { useWalletView } from "@/lib/wallet-data";
 import { formatGHS, type Transaction } from "@/lib/mock-store";
 import { BottomNav } from "@/components/BottomNav";
 
@@ -16,7 +16,7 @@ type Filter = "all" | "deposit" | "withdrawal";
 function TransactionsPage() {
   const navigate = useNavigate();
   const guardian = useGuardian();
-  const { transactions } = useStore();
+  const { transactions } = useWalletView(guardian, 100);
   const [filter, setFilter] = useState<Filter>("all");
 
   useEffect(() => {
@@ -30,7 +30,10 @@ function TransactionsPage() {
   return (
     <div className="relative min-h-screen pb-24">
       <div className="mx-auto w-full max-w-md sm:max-w-lg lg:max-w-2xl px-4 sm:px-5 pt-6">
-        <Link to="/parent" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <Link
+          to="/parent"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        >
           <ArrowLeft className="h-4 w-4" /> Back
         </Link>
         <h1 className="mt-4 font-display text-2xl font-bold">Transactions</h1>
@@ -53,9 +56,7 @@ function TransactionsPage() {
 
         <div className="mt-4 divide-y divide-border rounded-2xl border border-border bg-card">
           {list.length === 0 && (
-            <div className="p-6 text-center text-sm text-muted-foreground">
-              No transactions
-            </div>
+            <div className="p-6 text-center text-sm text-muted-foreground">No transactions</div>
           )}
           {list.map((t) => (
             <TxRow key={t.id} tx={t} />

@@ -1,12 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Logo } from "@/components/Logo";
 import { resetPassword } from "@/lib/guardian-auth";
-import { supabase } from "@/integrations/supabase/client";
+import { z } from "zod";
 import { Eye, EyeOff, KeyRound, Loader2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/reset-password")({
+  validateSearch: z.object({ token: z.string().optional() }),
   head: () => ({
     meta: [
       { title: "Set new password — StudentPay" },
@@ -18,30 +19,21 @@ export const Route = createFileRoute("/reset-password")({
 
 function ResetPasswordPage() {
   const navigate = useNavigate();
-  const [ready, setReady] = useState(false);
+  const { token } = Route.useSearch();
+  const ready = !!token;
   const [pw, setPw] = useState("");
   const [confirm, setConfirm] = useState("");
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    // Supabase auto-parses the recovery hash into a session on load.
-    supabase.auth.getSession().then(({ data }) => {
-      setReady(!!data.session);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY" || event === "SIGNED_IN") setReady(true);
-    });
-    return () => sub.subscription.unsubscribe();
-  }, []);
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (pw !== confirm) return toast.error("Passwords do not match");
+    if (pw.length < 12) return toast.error("Password must be at least 12 characters");
     setLoading(true);
     try {
-      await resetPassword({ newPassword: pw });
-      toast.success("Password updated. You're signed in.");
+      await resetPassword({ token: token!, newPassword: pw });
+      toast.success("Password updated. Please sign in.");
       navigate({ to: "/guardian/auth" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not update password");
@@ -67,13 +59,17 @@ function ResetPasswordPage() {
             </div>
             <div>
               <div className="font-display text-lg font-semibold">Choose a new password</div>
-              <div className="text-xs text-muted-foreground">At least 6 characters</div>
+              <div className="text-xs text-muted-foreground">At least 12 characters</div>
             </div>
           </div>
 
           {!ready ? (
-            <div className="mt-6 flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> Verifying reset link…
+            <div className="mt-6 text-sm text-muted-foreground">
+              This reset link is incomplete. Open the link from your email again, or{" "}
+              <Link to="/guardian/forgot-password" className="text-primary hover:underline">
+                ask for a new one
+              </Link>
+              .
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
@@ -86,7 +82,7 @@ function ResetPasswordPage() {
                     onChange={(e) => setPw(e.target.value)}
                     className="input-field pr-10"
                     required
-                    minLength={6}
+                    minLength={12}
                   />
                   <button
                     type="button"
@@ -107,7 +103,7 @@ function ResetPasswordPage() {
                   onChange={(e) => setConfirm(e.target.value)}
                   className="input-field mt-1"
                   required
-                  minLength={6}
+                  minLength={12}
                 />
               </label>
 
@@ -115,7 +111,11 @@ function ResetPasswordPage() {
                 disabled={loading}
                 className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-primary py-3 font-semibold text-primary-foreground shadow-glow transition hover:scale-[1.01] disabled:opacity-60"
               >
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+                {loading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ShieldCheck className="h-4 w-4" />
+                )}
                 Update password
               </button>
             </form>
